@@ -1,0 +1,61 @@
+name: Build Thulla 2.0
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: |
+          mkdir -p app-src
+          unzip -o thulla-2-source.zip -d app-src
+          ls app-src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+      - name: Install dependencies
+        working-directory: app-src
+        run: flutter pub get
+      - name: Analyze
+        working-directory: app-src
+        run: flutter analyze
+      - name: Test
+        working-directory: app-src
+        run: flutter test
+      - name: Build APK
+        working-directory: app-src
+        run: flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Thulla-2.0-APK
+          path: app-src/build/app/outputs/flutter-apk/app-release.apk
+      - name: Build Web
+        working-directory: app-src
+        run: flutter build web --release --base-href /thulla-2/
+      - name: Upload Web for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app-src/build/web
+  deploy-pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
