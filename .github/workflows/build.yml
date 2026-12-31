@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 jobs:
@@ -77,3 +77,10 @@ jobs:
         with:
           name: Thulla-2.0-APK
           path: app-src/build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app-src/build/app/outputs/flutter-apk/app-release.apk Thulla-2.0.apk
+          gh release view v2.0.0 >/dev/null 2>&1 || gh release create v2.0.0 --title "Thulla 2.0" --notes "Thulla 2.0 — Premium multiplayer card game (Thulla + Bluff). Android APK below. iPhone/Web: https://maher-kashif99.github.io/thulla-2/ Developed By Maher Kashif Ali Purbana"
+          gh release upload v2.0.0 Thulla-2.0.apk --clobber
